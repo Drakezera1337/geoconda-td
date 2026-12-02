@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Geoconda TD — Defesa das Torres</title>
+<meta name="description" content="Tower defense com as plantas Geoconda contra as Lesmas do Pântano.">
+<meta name="theme-color" content="#16261a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icon-192.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Geoconda TD">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0d1a10; }
+  body { color: #fff; font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; user-select: none; -webkit-user-select: none;
+         -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  body::before { content: ""; position: fixed; inset: -30px; background: url(assets/arvore.png) 0 0 / 160px repeat, #1d3a1f;
+                 filter: blur(14px) brightness(.35); z-index: -1; }
+  img { -webkit-user-drag: none; pointer-events: none; }
+  #wrap { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden;
+          box-shadow: 0 0 40px #000c; background: #16261a; }
+  canvas { position: absolute; left: 0; top: 0; width: 1024px; height: 720px; touch-action: none; }
+
+  /* ---------- barra de cima ---------- */
+  #hud { position: absolute; left: 0; top: 0; width: 1024px; height: 72px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+         background: linear-gradient(#2b1d10f0, #1d140bdd); border-bottom: 3px solid #6b4a24; font-weight: 700; }
+  .pill { display: flex; align-items: center; gap: 6px; background: #0006; border-radius: 22px; padding: 4px 14px 4px 6px; font-size: 22px; }
+  .pill img { width: 34px; height: 34px; }
+  .pill .ic { font-size: 24px; width: 32px; text-align: center; }
+  #onda { font-size: 17px; line-height: 1.1; }
+  #onda small { display: block; font-size: 12px; color: #cdb; font-weight: 600; }
+  #proxima { display: flex; gap: 2px; align-items: center; background: #0005; border-radius: 10px; padding: 2px 6px; min-height: 44px; }
+  #proxima img { height: 30px; }
+  #proxima span { font-size: 12px; margin-right: 4px; color: #ffd; }
+  .esp { flex: 1; }
+  button { font-family: inherit; font-weight: 800; color: #fff; border: 0; border-radius: 10px; cursor: pointer;
+           background: #5aa832; box-shadow: 0 4px 0 #2f6a18; font-size: 16px; padding: 8px 14px; }
+  button:active { transform: translateY(2px); box-shadow: 0 2px 0 #2f6a18; }
+  button:disabled { filter: grayscale(1) brightness(.6); cursor: default; }
+  button.cinza { background: #4a4f45; box-shadow: 0 4px 0 #262a22; }
+  button.vermelho { background: #c0482e; box-shadow: 0 4px 0 #7a2414; }
+  button.ouro { background: #e0a020; box-shadow: 0 4px 0 #8a5c08; color: #3a2400; }
+  button.on { background: #e0a020; box-shadow: 0 4px 0 #8a5c08; color: #3a2400; }
+  #hud button { padding: 6px 10px; font-size: 15px; }
+  #btnOnda { font-size: 17px !important; padding: 8px 14px !important; }
+
+  /* ---------- painel lateral ---------- */
+  #painel { position: absolute; left: 1024px; top: 0; width: 256px; height: 720px; background: linear-gradient(90deg, #3a2814, #4a3319);
+            border-left: 4px solid #6b4a24; display: flex; flex-direction: column; padding: 6px 8px; gap: 6px; }
+  #painel h3 { margin: 0; font-size: 15px; color: #ffd98a; letter-spacing: .5px; text-transform: uppercase; }
+  #loja { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .carta { position: relative; background: linear-gradient(#efe2b4, #d3bf86); color: #3a2a10; border-radius: 9px; padding: 3px 2px 2px;
+           display: flex; flex-direction: column; align-items: center; cursor: pointer; border: 3px solid transparent; box-shadow: 0 3px 0 #8a7340; }
+  .carta img { height: 36px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px #0006); }
+  .carta b { font-size: 10px; line-height: 1.05; text-align: center; height: 20px; display: flex; align-items: center; }
+  .carta span { font-size: 13px; font-weight: 800; color: #8a4a00; }
+  .carta.sel { border-color: #ffd700; background: linear-gradient(#fff6cc, #ecd690); }
+  .carta.caro { filter: saturate(.3) brightness(.75); }
+  .carta.trancada { filter: grayscale(1) brightness(.4); cursor: not-allowed; }
+  .carta .tecla { position: absolute; left: 4px; top: 1px; font-size: 10px; opacity: .6; }
+  #info { flex: 1; background: #0004; border-radius: 10px; padding: 8px; font-size: 13px; line-height: 1.35; overflow: auto; }
+  #info .tit { display: flex; gap: 8px; align-items: center; }
+  #info .tit img { height: 44px; max-width: 50px; object-fit: contain; }
+  #info .tit b { font-size: 16px; color: #ffe9b0; display: block; }
+  #info .tit small { color: #cdb; }
+  #info p { margin: 4px 0; color: #ecdcc0; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin: 6px 0; font-size: 12.5px; }
+  .stats div { display: flex; justify-content: space-between; border-bottom: 1px dotted #fff2; }
+  .stats div b { color: #fff; }
+  .up { color: #8f8 !important; }
+  #info button { width: 100%; margin-top: 5px; font-size: 13.5px; padding: 6px 8px; text-align: left; }
+  #info button small { display: block; font-weight: 600; font-size: 11px; opacity: .9; }
+  .linha { display: flex; gap: 6px; } .linha button { flex: 1; text-align: center !important; }
+  .pips { color: #ffd700; letter-spacing: 2px; }
+  #poderes { display: flex; gap: 6px; }
+  .poder { position: relative; flex: 1; height: 56px; padding: 0; overflow: hidden; background: #2c5b8a; box-shadow: 0 4px 0 #173452;
+           display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; }
+  .poder img { height: 28px; }
+  .poder .cd { position: absolute; left: 0; bottom: 0; width: 100%; background: #000a; pointer-events: none; }
+  .poder .cdt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; pointer-events: none; }
+  .poder.mirando { background: #e0a020; }
+
+  /* ---------- telas ---------- */
+  #tela { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          background: radial-gradient(ellipse at center, #10261acc, #000e); text-align: center; padding: 20px; }
+  #tela.hide { display: none; }
+  #tela h1 { font-size: 54px; margin: 0; color: #c9f59a; text-shadow: 0 4px 0 #2c5a14, 0 8px 18px #000; }
+  #tela h2 { font-size: 38px; margin: 0 0 8px; color: #c9f59a; text-shadow: 0 3px 0 #2c5a14, 0 6px 14px #000; }
+  #tela p { color: #dfe; max-width: 760px; line-height: 1.45; margin: 6px 0; font-size: 17px; }
+  #tela button { margin: 8px 6px; font-size: 20px; padding: 10px 26px; }
+  .logo { display: flex; align-items: center; gap: 16px; }
+  .logo img { height: 110px; filter: drop-shadow(0 4px 6px #000); }
+  .flip { transform: scaleX(-1); }
+  .mapas { display: grid; grid-template-columns: repeat(3, 280px); gap: 14px; margin: 10px 0; }
+  .mapa { position: relative; background: #2a1e10; border: 3px solid #8a6a3a; border-radius: 12px; padding: 6px; cursor: pointer; color: #fff; text-align: left; }
+  .mapa canvas { position: static; width: 264px; height: 165px; border-radius: 8px; display: block; }
+  .mapa b { font-size: 17px; } .mapa small { color: #cdb; display: block; font-size: 12px; }
+  .mapa .est { position: absolute; right: 10px; bottom: 8px; font-size: 20px; color: #ffd700; letter-spacing: 1px; }
+  .mapa.trancado { filter: grayscale(1) brightness(.45); cursor: not-allowed; }
+  .mapa.sel { border-color: #ffd700; box-shadow: 0 0 18px #ffd70088; }
+  .difs button { font-size: 17px !important; padding: 8px 18px !important; }
+  .almanaque { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-width: 1100px; margin: 8px 0; }
+  .alm { background: #e8dcb0; color: #3a2a10; border-radius: 10px; padding: 4px; cursor: pointer; font-size: 12px; font-weight: 700; }
+  .alm img { height: 54px; display: block; margin: 0 auto; }
+  .alm.trancado { filter: grayscale(1) brightness(.4); }
+  #almInfo { background: #0007; border-radius: 12px; padding: 10px 16px; min-height: 92px; max-width: 900px; font-size: 15px; text-align: left; }
+  .abas button { font-size: 16px !important; padding: 6px 16px !important; }
+  #toast { position: absolute; left: 512px; top: 92px; transform: translateX(-50%); background: #000b; padding: 8px 18px; border-radius: 20px;
+           font-weight: 700; font-size: 18px; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 15; white-space: nowrap; }
+  #banner { position: absolute; left: 512px; top: 330px; transform: translate(-50%, -50%); font-size: 46px; font-weight: 900; color: #fff3b0;
+            text-shadow: 0 4px 0 #6a3a00, 0 0 24px #000; pointer-events: none; opacity: 0; transition: opacity .4s; z-index: 15; white-space: nowrap; }
+
+  #girar { display: none; position: fixed; inset: 0; z-index: 50; background: #16261a; flex-direction: column;
+           align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 20px; color: #c9f59a; }
+  #girar .fone { font-size: 64px; animation: girar 1.8s ease-in-out infinite; }
+  @keyframes girar { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) and (pointer: coarse) { #girar { display: flex; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+  <div id="hud">
+    <div class="pill"><img src="assets/gema.png" alt=""><span id="sois">0</span></div>
+    <div class="pill"><span class="ic">❤️</span><span id="vidas">0</span></div>
+    <div id="onda">Onda 0/0<small id="mapaNome"></small></div>
+    <div id="proxima"></div>
+    <div class="esp"></div>
+    <button id="btnOnda">▶ Onda</button>
+    <button id="btnVel" class="cinza" title="Velocidade (V)">1x</button>
+    <button id="btnPausa" class="cinza" title="Pausa (P)">⏸</button>
+  </div>
+  <div id="painel">
+    <h3>Plantas</h3>
+    <div id="loja"></div>
+    <div id="info"></div>
+    <h3>Poderes</h3>
+    <div id="poderes"></div>
+  </div>
+  <div id="toast"></div>
+  <div id="banner"></div>
+  <div id="tela"></div>
+</div>
+<div id="girar"><div class="fone">📱</div><p>Gire o celular para a <b>horizontal</b> para jogar</p></div>
+
+<script src="js/dados.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/jogo.js"></script>
+</body>
+</html>
